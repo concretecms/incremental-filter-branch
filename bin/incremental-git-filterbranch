@@ -537,9 +537,9 @@ probeSwappedStateBug() (
 		--state-branch refs/filter-branch/state \
 		-- "${probeSwappedStateBug_parent}..refs/heads/probe" \
 		>"${1}/filter-branch.log" 2>&1 || {
-		cat "${1}/filter-branch.log"
-		exit 1
-	}
+			cat "${1}/filter-branch.log"
+			exit 1
+		}
 	case "$(git -C "${1}" rev-parse 'refs/heads/probe^')" in
 		"${probeSwappedStateBug_other}")
 			echo 'ok'
