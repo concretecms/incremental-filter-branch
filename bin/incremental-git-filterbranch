@@ -523,15 +523,15 @@ probeSwappedStateBug() (
 	GIT_COMMITTER_EMAIL="${GIT_AUTHOR_EMAIL}"
 	export GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
 	git -c init.defaultBranch=master init --quiet --bare "${1}"
-	probeSwappedStateBug_tree="$(git -C "${1}" mktree </dev/null)"
-	probeSwappedStateBug_parent="$(git -C "${1}" commit-tree -m 'Parent' "${probeSwappedStateBug_tree}")"
-	probeSwappedStateBug_child="$(git -C "${1}" commit-tree -m 'Child' -p "${probeSwappedStateBug_parent}" "${probeSwappedStateBug_tree}")"
-	probeSwappedStateBug_other="$(git -C "${1}" commit-tree -m 'Other' "${probeSwappedStateBug_tree}")"
-	probeSwappedStateBug_blob="$(printf '%s:%s\n' "${probeSwappedStateBug_parent}" "${probeSwappedStateBug_other}" | git -C "${1}" hash-object -w --stdin)"
-	probeSwappedStateBug_tree="$(printf '100644 blob %s\tfilter.map\n' "${probeSwappedStateBug_blob}" | git -C "${1}" mktree)"
-	git -C "${1}" update-ref refs/filter-branch/state "$(git -C "${1}" commit-tree -m 'State' "${probeSwappedStateBug_tree}")"
-	git -C "${1}" update-ref refs/heads/probe "${probeSwappedStateBug_child}"
-	FILTER_BRANCH_SQUELCH_WARNING=1 git -C "${1}" filter-branch \
+	probeSwappedStateBug_tree="$(git --git-dir="${1}" mktree </dev/null)"
+	probeSwappedStateBug_parent="$(git --git-dir="${1}" commit-tree -m 'Parent' "${probeSwappedStateBug_tree}")"
+	probeSwappedStateBug_child="$(git --git-dir="${1}" commit-tree -m 'Child' -p "${probeSwappedStateBug_parent}" "${probeSwappedStateBug_tree}")"
+	probeSwappedStateBug_other="$(git --git-dir="${1}" commit-tree -m 'Other' "${probeSwappedStateBug_tree}")"
+	probeSwappedStateBug_blob="$(printf '%s:%s\n' "${probeSwappedStateBug_parent}" "${probeSwappedStateBug_other}" | git --git-dir="${1}" hash-object -w --stdin)"
+	probeSwappedStateBug_tree="$(printf '100644 blob %s\tfilter.map\n' "${probeSwappedStateBug_blob}" | git --git-dir="${1}" mktree)"
+	git --git-dir="${1}" update-ref refs/filter-branch/state "$(git --git-dir="${1}" commit-tree -m 'State' "${probeSwappedStateBug_tree}")"
+	git --git-dir="${1}" update-ref refs/heads/probe "${probeSwappedStateBug_child}"
+	FILTER_BRANCH_SQUELCH_WARNING=1 git --git-dir="${1}" filter-branch \
 		--msg-filter cat \
 		-d "${1}/filter-branch" \
 		--state-branch refs/filter-branch/state \
@@ -540,7 +540,7 @@ probeSwappedStateBug() (
 			cat "${1}/filter-branch.log"
 			exit 1
 		}
-	case "$(git -C "${1}" rev-parse 'refs/heads/probe^')" in
+	case "$(git --git-dir="${1}" rev-parse 'refs/heads/probe^')" in
 		"${probeSwappedStateBug_other}")
 			echo 'ok'
 			;;
@@ -572,7 +572,7 @@ prepareLocalSourceRepository() {
 	prepareLocalSourceRepository_haveToCreateMirror=1
 	if [ -f "${SOURCE_REPOSITORY_DIR}/config" ]; then
 		startLogSection 'Updating source repository'
-		if git -C "${SOURCE_REPOSITORY_DIR}" remote update --prune; then
+		if git --git-dir="${SOURCE_REPOSITORY_DIR}" remote update --prune; then
 			prepareLocalSourceRepository_haveToCreateMirror=0
 		fi
 	fi
@@ -588,7 +588,7 @@ prepareLocalSourceRepository() {
 getSourceRepositoryBranches() {
 	startLogSection 'Listing source branches'
 	# List all branches and takes only the part after "refs/heads/", and store them in the SOURCE_BRANCHES variable
-	SOURCE_BRANCHES=$(git -C "${SOURCE_REPOSITORY_DIR}" show-ref --heads | sed -E 's:^.* refs/heads/::')
+	SOURCE_BRANCHES=$(git --git-dir="${SOURCE_REPOSITORY_DIR}" show-ref --heads | sed -E 's:^.* refs/heads/::')
 	if [ -z "${SOURCE_BRANCHES}" ]; then
 		die 'Failed to retrieve branch list'
 	fi
@@ -602,7 +602,7 @@ getSourceRepositoryBranches() {
 # Output:
 #   The list of tags (one per line)
 getSourceRepositoryTagsInBranch() {
-	git -C "${SOURCE_REPOSITORY_DIR}" tag --list --merged "refs/heads/${1}" 2>/dev/null || true
+	git --git-dir="${SOURCE_REPOSITORY_DIR}" tag --list --merged "refs/heads/${1}" 2>/dev/null || true
 }
 
 # Get the list of all the tags that exist in a repository.
@@ -614,7 +614,7 @@ getSourceRepositoryTagsInBranch() {
 #   The list of tags (one per line)
 getTagList() {
 	# List all tags and takes only the part after "refs/heads/"
-	git -C "${1}" show-ref --tags | sed -E 's:^.* refs/tags/::' || true
+	git --git-dir="${1}" show-ref --tags | sed -E 's:^.* refs/tags/::' || true
 }
 
 # Check if a string is in a white/black list.
@@ -690,7 +690,7 @@ prepareWorkerRepository() {
 	prepareWorkerRepository_haveToCreateRepo=1
 	if [ -f "${WORKER_REPOSITORY_DIR}/config" ]; then
 		startLogSection 'Checking working repository'
-		if git -C "${WORKER_REPOSITORY_DIR}" rev-parse --git-dir >/dev/null 2>/dev/null; then
+		if git --git-dir="${WORKER_REPOSITORY_DIR}" rev-parse --git-dir >/dev/null 2>/dev/null; then
 			prepareWorkerRepository_haveToCreateRepo=0
 		fi
 	fi
@@ -699,27 +699,27 @@ prepareWorkerRepository() {
 		rm -rf "${WORKER_REPOSITORY_DIR}"
 		git -c init.defaultBranch=master init --bare "${WORKER_REPOSITORY_DIR}"
 		startLogSection 'Adding mirror source repository to working repository'
-		if ! git -C "${WORKER_REPOSITORY_DIR}" remote add source "${SOURCE_REPOSITORY_DIR}"; then
+		if ! git --git-dir="${WORKER_REPOSITORY_DIR}" remote add source "${SOURCE_REPOSITORY_DIR}"; then
 			rm -rf "${WORKER_REPOSITORY_DIR}"
 			exit 1
 		fi
 		startLogSection 'Adding destination repository to working repository'
-		if ! git -C "${WORKER_REPOSITORY_DIR}" remote add destination "${DESTINATION_REPOSITORY_URL}"; then
+		if ! git --git-dir="${WORKER_REPOSITORY_DIR}" remote add destination "${DESTINATION_REPOSITORY_URL}"; then
 			rm -rf "${WORKER_REPOSITORY_DIR}"
 			exit 1
 		fi
 		startLogSection 'Fetching data from cloned destination repository'
-		if ! git -C "${WORKER_REPOSITORY_DIR}" fetch --prune destination; then
+		if ! git --git-dir="${WORKER_REPOSITORY_DIR}" fetch --prune destination; then
 			rm -rf "${WORKER_REPOSITORY_DIR}"
 			exit 1
 		fi
 	fi
-	git -C "${WORKER_REPOSITORY_DIR}" symbolic-ref HEAD refs/none
+	git --git-dir="${WORKER_REPOSITORY_DIR}" symbolic-ref HEAD refs/none
 	# We need an identity to create the commits that store the state of git filter-branch:
 	# let's use our own identity, so that we don't rely on the configuration of git
 	# (the author and the committer of the rewritten commits are not affected by this)
-	git -C "${WORKER_REPOSITORY_DIR}" config user.name 'incremental-git-filterbranch'
-	git -C "${WORKER_REPOSITORY_DIR}" config user.email 'incremental-git-filterbranch@example.com'
+	git --git-dir="${WORKER_REPOSITORY_DIR}" config user.name 'incremental-git-filterbranch'
+	git --git-dir="${WORKER_REPOSITORY_DIR}" config user.email 'incremental-git-filterbranch@example.com'
 }
 
 # Process a branch, fetching it from the mirror of the source repository.
@@ -729,17 +729,17 @@ prepareWorkerRepository() {
 #   $1: the name of the branch to work with
 processBranch() {
 	echo '  - fetching'
-	git -C "${WORKER_REPOSITORY_DIR}" fetch --update-shallow --quiet --tags --force source "${1}"
+	git --git-dir="${WORKER_REPOSITORY_DIR}" fetch --update-shallow --quiet --tags --force source "${1}"
 	echo '  - setting current branch'
-	git -C "${WORKER_REPOSITORY_DIR}" update-ref "refs/heads/filter-branch/source/${1}" "refs/remotes/source/${1}"
-	git -C "${WORKER_REPOSITORY_DIR}" symbolic-ref HEAD "refs/heads/filter-branch/source/${1}"
+	git --git-dir="${WORKER_REPOSITORY_DIR}" update-ref "refs/heads/filter-branch/source/${1}" "refs/remotes/source/${1}"
+	git --git-dir="${WORKER_REPOSITORY_DIR}" symbolic-ref HEAD "refs/heads/filter-branch/source/${1}"
 	echo '  - determining delta'
 	processBranch_range="filter-branch/result/${1}"
-	processBranch_last=$(git -C "${WORKER_REPOSITORY_DIR}" show-ref -s "refs/heads/filter-branch/filtered/${1}" || true)
+	processBranch_last=$(git --git-dir="${WORKER_REPOSITORY_DIR}" show-ref -s "refs/heads/filter-branch/filtered/${1}" || true)
 	if [ -n "${processBranch_last}" ]; then
 		processBranch_range="${processBranch_last}..${processBranch_range}"
 	fi
-	processBranch_fetchHead=$(git -C "${WORKER_REPOSITORY_DIR}" rev-parse FETCH_HEAD)
+	processBranch_fetchHead=$(git --git-dir="${WORKER_REPOSITORY_DIR}" rev-parse FETCH_HEAD)
 	if [ "${processBranch_last}" = "${processBranch_fetchHead}" ]; then
 		echo '  - nothing new, skipping'
 		if [ -n "${TAGS_PLAN}" ]; then
@@ -750,7 +750,7 @@ processBranch() {
 	else
 		echo '  - initializing filter'
 		rm -f "${WORKER_REPOSITORY_DIR}/refs/filter-branch/originals/${1}/refs/heads/filter-branch/result/${1}"
-		git -C "${WORKER_REPOSITORY_DIR}" branch --force "filter-branch/result/${1}" FETCH_HEAD
+		git --git-dir="${WORKER_REPOSITORY_DIR}" branch --force "filter-branch/result/${1}" FETCH_HEAD
 		rm -rf "${WORKER_REPOSITORY_DIR}.filter-branch"
 		echo "  - filtering commits"
 		processBranch_tags=''
@@ -767,12 +767,12 @@ processBranch() {
 		fi
 		rm -rf "${WORKER_REPOSITORY_DIR}.map"
 		processBranch_preparedState="$(prepareState "${processBranch_range}")"
-		processBranch_stateBefore="$(git -C "${WORKER_REPOSITORY_DIR}" rev-parse --quiet --verify refs/filter-branch/state || true)"
+		processBranch_stateBefore="$(git --git-dir="${WORKER_REPOSITORY_DIR}" rev-parse --quiet --verify refs/filter-branch/state || true)"
 		set +o errexit
 		runFilterBranch "${1}" "${processBranch_range}" "${processBranch_tagNameFilter}"
 		processBranch_rc=$?
 		set -o errexit
-		processBranch_stateAfter="$(git -C "${WORKER_REPOSITORY_DIR}" rev-parse --quiet --verify refs/filter-branch/state || true)"
+		processBranch_stateAfter="$(git --git-dir="${WORKER_REPOSITORY_DIR}" rev-parse --quiet --verify refs/filter-branch/state || true)"
 		restoreState "${processBranch_preparedState}"
 		rm -rf "${WORKER_REPOSITORY_DIR}.map"
 		if [ -s "${WORKER_REPOSITORY_DIR}.stderr" ]; then
@@ -797,9 +797,9 @@ processBranch() {
 			echo '  - remapping branch'
 			processBranch_translatedCommit="$(getNearestTranslatedCommit "${processBranch_fetchHead}" '')"
 			if [ -z "${processBranch_translatedCommit}" ]; then
-				git -C "${WORKER_REPOSITORY_DIR}" update-ref -d "refs/heads/filter-branch/result/${1}"
+				git --git-dir="${WORKER_REPOSITORY_DIR}" update-ref -d "refs/heads/filter-branch/result/${1}"
 			else
-				git -C "${WORKER_REPOSITORY_DIR}" branch --force "filter-branch/result/${1}" "${processBranch_translatedCommit}"
+				git --git-dir="${WORKER_REPOSITORY_DIR}" branch --force "filter-branch/result/${1}" "${processBranch_translatedCommit}"
 			fi
 		fi
 		if [ "${TAGS_PLAN}" = 'visited' ]; then
@@ -807,7 +807,7 @@ processBranch() {
 		fi
 		processNotConvertedTags "${processBranch_tags}"
 		echo "  - storing state"
-		git -C "${WORKER_REPOSITORY_DIR}" branch -f "filter-branch/filtered/${1}" FETCH_HEAD
+		git --git-dir="${WORKER_REPOSITORY_DIR}" branch -f "filter-branch/filtered/${1}" FETCH_HEAD
 	fi
 }
 
@@ -826,7 +826,7 @@ runFilterBranch() {
 	runFilterBranch_tagNameFilter="${3}"
 	# The filter uses the syntax of the shell, so that it can contain quoted arguments
 	eval "set -- ${FILTER}"
-	FILTER_BRANCH_SQUELCH_WARNING=1 git -C "${WORKER_REPOSITORY_DIR}" filter-branch \
+	FILTER_BRANCH_SQUELCH_WARNING=1 git --git-dir="${WORKER_REPOSITORY_DIR}" filter-branch \
 		"$@" \
 		--remap-to-ancestor \
 		--tag-name-filter "${runFilterBranch_tagNameFilter}" \
@@ -851,13 +851,13 @@ runFilterBranch() {
 #   Empty string if there's nothing to be restored after running filter-branch
 #   Otherwise: the original and the temporary SHA-1 of the state branch, separated by a colon
 prepareState() {
-	prepareState_original="$(git -C "${WORKER_REPOSITORY_DIR}" rev-parse --quiet --verify refs/filter-branch/state || true)"
+	prepareState_original="$(git --git-dir="${WORKER_REPOSITORY_DIR}" rev-parse --quiet --verify refs/filter-branch/state || true)"
 	if [ -z "${prepareState_original}" ]; then
 		return 0
 	fi
-	git -C "${WORKER_REPOSITORY_DIR}" show "${prepareState_original}:filter.map" >"${WORKER_REPOSITORY_DIR}.map"
+	git --git-dir="${WORKER_REPOSITORY_DIR}" show "${prepareState_original}:filter.map" >"${WORKER_REPOSITORY_DIR}.map"
 	prepareState_changed=${SWAPPED_STATE_BUG}
-	for prepareState_boundary in $(git -C "${WORKER_REPOSITORY_DIR}" rev-list --boundary "${1}" | sed -n -E 's/^-//p'); do
+	for prepareState_boundary in $(git --git-dir="${WORKER_REPOSITORY_DIR}" rev-list --boundary "${1}" | sed -n -E 's/^-//p'); do
 		if ! grep -Eq "^${prepareState_boundary}:" "${WORKER_REPOSITORY_DIR}.map"; then
 			prepareState_translated="$(getNearestTranslatedCommit "${prepareState_boundary}" '')"
 			if [ -n "${prepareState_translated}" ]; then
@@ -870,13 +870,13 @@ prepareState() {
 		return 0
 	fi
 	if [ ${SWAPPED_STATE_BUG} -eq 0 ]; then
-		prepareState_blob="$(git -C "${WORKER_REPOSITORY_DIR}" hash-object -w --stdin <"${WORKER_REPOSITORY_DIR}.map")"
+		prepareState_blob="$(git --git-dir="${WORKER_REPOSITORY_DIR}" hash-object -w --stdin <"${WORKER_REPOSITORY_DIR}.map")"
 	else
-		prepareState_blob="$(sed -E 's/^([^:]*):(.*)$/\2:\1/' "${WORKER_REPOSITORY_DIR}.map" | git -C "${WORKER_REPOSITORY_DIR}" hash-object -w --stdin)"
+		prepareState_blob="$(sed -E 's/^([^:]*):(.*)$/\2:\1/' "${WORKER_REPOSITORY_DIR}.map" | git --git-dir="${WORKER_REPOSITORY_DIR}" hash-object -w --stdin)"
 	fi
-	prepareState_tree="$(printf '100644 blob %s\tfilter.map\n' "${prepareState_blob}" | git -C "${WORKER_REPOSITORY_DIR}" mktree)"
-	prepareState_prepared="$(git -C "${WORKER_REPOSITORY_DIR}" commit-tree -m 'Prepare' -p "${prepareState_original}" "${prepareState_tree}")"
-	git -C "${WORKER_REPOSITORY_DIR}" update-ref refs/filter-branch/state "${prepareState_prepared}"
+	prepareState_tree="$(printf '100644 blob %s\tfilter.map\n' "${prepareState_blob}" | git --git-dir="${WORKER_REPOSITORY_DIR}" mktree)"
+	prepareState_prepared="$(git --git-dir="${WORKER_REPOSITORY_DIR}" commit-tree -m 'Prepare' -p "${prepareState_original}" "${prepareState_tree}")"
+	git --git-dir="${WORKER_REPOSITORY_DIR}" update-ref refs/filter-branch/state "${prepareState_prepared}"
 	printf '%s:%s' "${prepareState_original}" "${prepareState_prepared}"
 }
 
@@ -888,8 +888,8 @@ restoreState() {
 	if [ -z "${1}" ]; then
 		return 0
 	fi
-	if [ "$(git -C "${WORKER_REPOSITORY_DIR}" rev-parse --quiet --verify refs/filter-branch/state || true)" = "${1#*:}" ]; then
-		git -C "${WORKER_REPOSITORY_DIR}" update-ref refs/filter-branch/state "${1%:*}"
+	if [ "$(git --git-dir="${WORKER_REPOSITORY_DIR}" rev-parse --quiet --verify refs/filter-branch/state || true)" = "${1#*:}" ]; then
+		git --git-dir="${WORKER_REPOSITORY_DIR}" update-ref refs/filter-branch/state "${1%:*}"
 	fi
 }
 
@@ -903,7 +903,7 @@ restoreState() {
 # Output:
 #   The depth of the ancestor, or nothing if $2 is not an ancestor of $1
 getCommitDepth() {
-	git -C "${WORKER_REPOSITORY_DIR}" rev-list --topo-order --parents --ancestry-path "${2}..${1}" |
+	git --git-dir="${WORKER_REPOSITORY_DIR}" rev-list --topo-order --parents --ancestry-path "${2}..${1}" |
 		awk -v commit="${1}" -v ancestor="${2}" '
 			BEGIN {
 				depth[commit] = 1
@@ -941,13 +941,13 @@ getCommitDepth() {
 #   The SHA-1 of the translated commit, or nothing if it can't be found
 getNearestTranslatedCommit() {
 	if [ ! -f "${WORKER_REPOSITORY_DIR}.map" ]; then
-		if ! git -C "${WORKER_REPOSITORY_DIR}" show refs/filter-branch/state:filter.map >"${WORKER_REPOSITORY_DIR}.map" 2>/dev/null; then
+		if ! git --git-dir="${WORKER_REPOSITORY_DIR}" show refs/filter-branch/state:filter.map >"${WORKER_REPOSITORY_DIR}.map" 2>/dev/null; then
 			rm -f "${WORKER_REPOSITORY_DIR}.map"
 			return 0
 		fi
 	fi
 	if [ -n "${SUBDIRECTORY_FILTER}" ]; then
-		getNearestTranslatedCommit_commitHash="$(git -C "${WORKER_REPOSITORY_DIR}" rev-list --simplify-merges --max-count=1 "${1}" -- "${SUBDIRECTORY_FILTER}")"
+		getNearestTranslatedCommit_commitHash="$(git --git-dir="${WORKER_REPOSITORY_DIR}" rev-list --simplify-merges --max-count=1 "${1}" -- "${SUBDIRECTORY_FILTER}")"
 		if [ -z "${getNearestTranslatedCommit_commitHash}" ]; then
 			return 0
 		fi
@@ -988,11 +988,11 @@ getNearestTranslatedCommit() {
 			getNearestTranslatedCommit_mappedCommit="${getNearestTranslatedCommit_mappedCommit#"${getNearestTranslatedCommit_commitHash}":}"
 			if [ -z "${getNearestTranslatedCommit_result}" ]; then
 				getNearestTranslatedCommit_result="${getNearestTranslatedCommit_mappedCommit}"
-			elif git -C "${WORKER_REPOSITORY_DIR}" merge-base --is-ancestor "${getNearestTranslatedCommit_result}" "${getNearestTranslatedCommit_mappedCommit}" 2>/dev/null; then
+			elif git --git-dir="${WORKER_REPOSITORY_DIR}" merge-base --is-ancestor "${getNearestTranslatedCommit_result}" "${getNearestTranslatedCommit_mappedCommit}" 2>/dev/null; then
 				getNearestTranslatedCommit_result="${getNearestTranslatedCommit_mappedCommit}"
 			fi
 		else
-			for getNearestTranslatedCommit_parent in $(git -C "${WORKER_REPOSITORY_DIR}" rev-list --parents --max-count=1 "${getNearestTranslatedCommit_commitHash}" | cut -s -d ' ' -f 2-); do
+			for getNearestTranslatedCommit_parent in $(git --git-dir="${WORKER_REPOSITORY_DIR}" rev-list --parents --max-count=1 "${getNearestTranslatedCommit_commitHash}" | cut -s -d ' ' -f 2-); do
 				getNearestTranslatedCommit_queue="${getNearestTranslatedCommit_queue:+${getNearestTranslatedCommit_queue} }${getNearestTranslatedCommit_parent}:$((getNearestTranslatedCommit_depth + 1))"
 			done
 		fi
@@ -1004,11 +1004,11 @@ getNearestTranslatedCommit() {
 # git filter-branch converts every tag associated to the commits listed in its map, but the map may also contain
 # commits that haven't been rewritten (for example the last commit of a branch).
 removeNotVisitedTags() {
-	for removeNotVisitedTags_convertedTag in $(git -C "${WORKER_REPOSITORY_DIR}" tag --list 'filter-branch/converted-tags/*'); do
+	for removeNotVisitedTags_convertedTag in $(git --git-dir="${WORKER_REPOSITORY_DIR}" tag --list 'filter-branch/converted-tags/*'); do
 		removeNotVisitedTags_commit="$(getWorkingTagHash "${removeNotVisitedTags_convertedTag#filter-branch/converted-tags/}")"
 		if [ -n "${removeNotVisitedTags_commit}" ] && ! isCommitVisited "${removeNotVisitedTags_commit}"; then
 			printf '  - skipping tag %s (its commit has not been rewritten)\n' "${removeNotVisitedTags_convertedTag#filter-branch/converted-tags/}"
-			git -C "${WORKER_REPOSITORY_DIR}" tag -d "${removeNotVisitedTags_convertedTag}" >/dev/null
+			git --git-dir="${WORKER_REPOSITORY_DIR}" tag -d "${removeNotVisitedTags_convertedTag}" >/dev/null
 		fi
 	done
 }
@@ -1027,7 +1027,7 @@ isCommitVisited() {
 	if [ -z "${isCommitVisited_translatedCommit}" ]; then
 		return 1
 	fi
-	for isCommitVisited_parent in $(git -C "${WORKER_REPOSITORY_DIR}" rev-list --parents --max-count=1 "${1}" | cut -s -d ' ' -f 2-); do
+	for isCommitVisited_parent in $(git --git-dir="${WORKER_REPOSITORY_DIR}" rev-list --parents --max-count=1 "${1}" | cut -s -d ' ' -f 2-); do
 		if [ "$(getNearestTranslatedCommit "${isCommitVisited_parent}" "${PROCESS_TAGS_MAXHISTORYLOOKUP}")" = "${isCommitVisited_translatedCommit}" ]; then
 			return 1
 		fi
@@ -1043,7 +1043,7 @@ isCommitVisited() {
 # Output:
 #   The SHA-1 of the tag, or nothing if the tag does not exist
 getWorkingTagHash() {
-	git -C "${WORKER_REPOSITORY_DIR}" rev-list -n 1 "refs/tags/${1}" 2>/dev/null || true
+	git --git-dir="${WORKER_REPOSITORY_DIR}" rev-list -n 1 "refs/tags/${1}" 2>/dev/null || true
 }
 
 # Process the tags that have not been converted by git filter-branch
@@ -1055,7 +1055,7 @@ processNotConvertedTags() {
 	if [ -z "${TAGS_PLAN}" ] || [ -z "${1}" ]; then
 		return 0
 	fi
-	if ! processNotConvertedTags_availableTags="$(git -C "${WORKER_REPOSITORY_DIR}" tag --list | grep -E '^filter-branch/converted-tags/' | sed -E 's:^filter-branch/converted-tags/::')"; then
+	if ! processNotConvertedTags_availableTags="$(git --git-dir="${WORKER_REPOSITORY_DIR}" tag --list | grep -E '^filter-branch/converted-tags/' | sed -E 's:^filter-branch/converted-tags/::')"; then
 		processNotConvertedTags_availableTags=''
 	fi
 	for processNotConvertedTags_tag in ${1}; do
@@ -1089,7 +1089,7 @@ processNotConvertedTag() {
 		logWarning "$(printf 'Unable to remap the tag %s: nearest commit not found' "${1}")"
 	else
 		printf '  - remapping tag %s... mapping to commit %s\n' "${1}" "${processNotConvertedTag_translatedCommit}"
-		git -C "${WORKER_REPOSITORY_DIR}" tag --force "filter-branch/converted-tags/${1}" "${processNotConvertedTag_translatedCommit}"
+		git --git-dir="${WORKER_REPOSITORY_DIR}" tag --force "filter-branch/converted-tags/${1}" "${processNotConvertedTag_translatedCommit}"
 	fi
 }
 
@@ -1100,12 +1100,12 @@ removeTranslatedTags() {
 		return 0
 	fi
 	startLogSection 'Listing currently converted tags'
-	removeTranslatedTags_workerTags="$(git -C "${WORKER_REPOSITORY_DIR}" tag -l || true)"
+	removeTranslatedTags_workerTags="$(git --git-dir="${WORKER_REPOSITORY_DIR}" tag -l || true)"
 	if [ -z "${removeTranslatedTags_workerTags}" ]; then
 		return 0
 	fi
 	startLogSection 'Listing tags in source repository'
-	removeTranslatedTags_sourceTags="$(git -C "${WORKER_REPOSITORY_DIR}" ls-remote --quiet --tags source | grep -Ev '\^\{\}$' | tr '\t' ' ' | sed -E 's:^.* refs/tags/::g')"
+	removeTranslatedTags_sourceTags="$(git --git-dir="${WORKER_REPOSITORY_DIR}" ls-remote --quiet --tags source | grep -Ev '\^\{\}$' | tr '\t' ' ' | sed -E 's:^.* refs/tags/::g')"
 	startLogSection 'Deleting previously converted tags no more existing in source repository'
 	for removeTranslatedTags_workerTag in ${removeTranslatedTags_workerTags}; do
 		removeTranslatedTags_workerTagName="$(printf '%s' "${removeTranslatedTags_workerTag}" | sed -E 's:^filter-branch/converted-tags/::')"
@@ -1119,7 +1119,7 @@ removeTranslatedTags() {
 		fi
 		if [ ${removeTranslatedTags_deleteTag} -eq 1 ]; then
 			printf '  - deleting translated tag %s\n' "${removeTranslatedTags_workerTag}"
-			git -C "${WORKER_REPOSITORY_DIR}" tag -d "${removeTranslatedTags_workerTag}"
+			git --git-dir="${WORKER_REPOSITORY_DIR}" tag -d "${removeTranslatedTags_workerTag}"
 		fi
 	done
 }
@@ -1130,7 +1130,7 @@ processBranches() {
 	for processBranches_branch in ${WORK_BRANCHES}; do
 		startLogSection "Processing branch ${processBranches_branch}"
 		processBranch "${processBranches_branch}"
-		if git -C "${WORKER_REPOSITORY_DIR}" show-ref --quiet --verify "refs/heads/filter-branch/result/${processBranches_branch}"; then
+		if git --git-dir="${WORKER_REPOSITORY_DIR}" show-ref --quiet --verify "refs/heads/filter-branch/result/${processBranches_branch}"; then
 			processBranches_pushRefSpec="${processBranches_pushRefSpec} filter-branch/result/${processBranches_branch}:${processBranches_branch}"
 		fi
 	done
@@ -1141,7 +1141,7 @@ processBranches() {
 		for processBranches_sourceTag in ${processBranches_sourceTags}; do
 			if stringPassesLists "${processBranches_sourceTag}" "${TAG_WHITELIST}" "${TAG_BLACKLIST}"; then
 				processBranches_rewrittenTag="filter-branch/converted-tags/${processBranches_sourceTag}"
-				if git -C "${WORKER_REPOSITORY_DIR}" rev-list --max-count=0 "${processBranches_rewrittenTag}" 2>/dev/null; then
+				if git --git-dir="${WORKER_REPOSITORY_DIR}" rev-list --max-count=0 "${processBranches_rewrittenTag}" 2>/dev/null; then
 					processBranches_pushRefSpec="${processBranches_pushRefSpec} ${processBranches_rewrittenTag}:${processBranches_sourceTag}"
 				fi
 			fi
@@ -1149,7 +1149,7 @@ processBranches() {
 	fi
 	startLogSection 'Pushing to destination repository'
 	# shellcheck disable=SC2086
-	git -C "${WORKER_REPOSITORY_DIR}" push --quiet --force ${ATOMIC} destination ${processBranches_pushRefSpec}
+	git --git-dir="${WORKER_REPOSITORY_DIR}" push --quiet --force ${ATOMIC} destination ${processBranches_pushRefSpec}
 }
 
 # Get the tags to be removed from the destination repository
@@ -1158,7 +1158,7 @@ processBranches() {
 #   - Empty string if no tag should be removed
 #   - Space-separated list (including a final extra space) of full tag paths (refs/tags/...) otherwise
 getPruneTags() {
-	getPruneTags_remoteTags="$(git -C "${WORKER_REPOSITORY_DIR}" ls-remote --quiet --tags destination | grep -Ev '\^\{\}$' | tr '\t' ' ' | sed -E 's:^.* refs/tags/::g')"
+	getPruneTags_remoteTags="$(git --git-dir="${WORKER_REPOSITORY_DIR}" ls-remote --quiet --tags destination | grep -Ev '\^\{\}$' | tr '\t' ' ' | sed -E 's:^.* refs/tags/::g')"
 	if [ -z "${getPruneTags_remoteTags}" ]; then
 		return 0
 	fi
@@ -1183,7 +1183,7 @@ getPruneTags() {
 #   - Space-separated list (including a final extra space) of full branch paths (refs/heads/...) otherwise
 getPruneBranches() {
 	getPruneBranches_currentBranch=''
-	getPruneBranches_remoteBranches="$(git -C "${WORKER_REPOSITORY_DIR}" ls-remote --quiet --heads destination | tr '\t' ' ' | sed -E 's:^.* refs/heads/::g')"
+	getPruneBranches_remoteBranches="$(git --git-dir="${WORKER_REPOSITORY_DIR}" ls-remote --quiet --heads destination | tr '\t' ' ' | sed -E 's:^.* refs/heads/::g')"
 	for getPruneBranches_remoteBranch in ${getPruneBranches_remoteBranches}; do
 		if itemInList "${getPruneBranches_remoteBranch}" "${WORK_BRANCHES}"; then
 			continue
@@ -1192,7 +1192,7 @@ getPruneBranches() {
 			continue
 		fi
 		if [ -z "${getPruneBranches_currentBranch}" ]; then
-			getPruneBranches_currentBranch="$(git -C "${WORKER_REPOSITORY_DIR}" ls-remote --symref destination HEAD | head -1 | sed -E 's_^ref: +refs/heads/__' | cut -f 1 | cut -d ' ' -f 1)"
+			getPruneBranches_currentBranch="$(git --git-dir="${WORKER_REPOSITORY_DIR}" ls-remote --symref destination HEAD | head -1 | sed -E 's_^ref: +refs/heads/__' | cut -f 1 | cut -d ' ' -f 1)"
 		fi
 		if [ "${getPruneBranches_currentBranch}" = "${getPruneBranches_remoteBranch}" ]; then
 			logWarning "$(printf 'Remote branch %s will NOT be deleted since it is the current one' "${getPruneBranches_remoteBranch}")"
@@ -1224,7 +1224,7 @@ pruneDestination() {
 	fi
 	startLogSection "Deleting refs in destination repository (${pruneDestination_allRefs% })"
 	# shellcheck disable=SC2086
-	git -C "${WORKER_REPOSITORY_DIR}" push --quiet --delete destination ${pruneDestination_allRefs% }
+	git --git-dir="${WORKER_REPOSITORY_DIR}" push --quiet --delete destination ${pruneDestination_allRefs% }
 }
 
 # Calculate the MD5 hash of a string.
