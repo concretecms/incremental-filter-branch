@@ -19,13 +19,13 @@ checkDestination() {
 		exit 1
 	fi
 	echo 'Checking files'
-	actualFiles="$(git -C "${DIR_DESTINATION}" ls-tree -r --name-only refs/heads/master | sort -b | tr '\n' ' ' | sed -E 's:^ | $::g')"
+	actualFiles="$(git --git-dir="${DIR_DESTINATION}" ls-tree -r --name-only refs/heads/master | sort -b | tr '\n' ' ' | sed -E 's:^ | $::g')"
 	if [ "${actualFiles}" != "${2}" ]; then
 		printf 'Expected files: %s\nResulting files: %s\n' "${2}" "${actualFiles}" >&2
 		exit 1
 	fi
 	echo 'Checking commits'
-	actualCommits="$(git -C "${DIR_DESTINATION}" log --reverse --format=%s refs/heads/master | tr '\n' ' ' | sed -E 's:^ | $::g')"
+	actualCommits="$(git --git-dir="${DIR_DESTINATION}" log --reverse --format=%s refs/heads/master | tr '\n' ' ' | sed -E 's:^ | $::g')"
 	if [ "${actualCommits}" != "${3}" ]; then
 		printf 'Expected commits: %s\nResulting commits: %s\n' "${3}" "${actualCommits}" >&2
 		exit 1

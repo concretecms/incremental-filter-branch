@@ -10,7 +10,7 @@ checkFilter() {
 	"${BIN_MAIN}" ${BIN_MAIN_OPTIONS} --workdir "${DIR_TEMP}" --branch-whitelist 'master' -- "${DIR_SOURCE}" "${1}" "${DIR_DESTINATION}"
 
 	echo 'Checking commits'
-	actualCommits="$(git -C "${DIR_DESTINATION}" log --reverse --format=%s refs/heads/master | tr '\n' ' ' | sed -E 's:^ | $::g')"
+	actualCommits="$(git --git-dir="${DIR_DESTINATION}" log --reverse --format=%s refs/heads/master | tr '\n' ' ' | sed -E 's:^ | $::g')"
 	if [ "${actualCommits}" != "${2}" ]; then
 		printf 'Filter: %s\nExpected commits: %s\nResulting commits: %s\n' "${1}" "${2}" "${actualCommits}" >&2
 		exit 1

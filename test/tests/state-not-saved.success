@@ -21,9 +21,9 @@ for DIR_WORKER in "${DIR_TEMP}"/worker-*; do
 	fi
 done
 # A ref named refs/filter-branch/state can't exist if there's a ref named refs/filter-branch/state/something
-stateCommit="$(git -C "${DIR_WORKER}" rev-parse refs/filter-branch/state)"
-git -C "${DIR_WORKER}" update-ref -d refs/filter-branch/state
-git -C "${DIR_WORKER}" update-ref refs/filter-branch/state/blocker "${stateCommit}"
+stateCommit="$(git --git-dir="${DIR_WORKER}" rev-parse refs/filter-branch/state)"
+git --git-dir="${DIR_WORKER}" update-ref -d refs/filter-branch/state
+git --git-dir="${DIR_WORKER}" update-ref refs/filter-branch/state/blocker "${stateCommit}"
 
 touch "${DIR_SOURCE}/subdir/subfile4"
 git -C "${DIR_SOURCE}" add --all

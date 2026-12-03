@@ -24,7 +24,7 @@ checkTags() {
 # $2: the message of the expected commit
 checkTagCommit() {
 	printf 'Checking commit of %s\n' "${1}"
-	actualTagCommit="$(git -C "${DIR_DESTINATION}" log -1 --format=%s "refs/tags/${1}^{commit}")"
+	actualTagCommit="$(git --git-dir="${DIR_DESTINATION}" log -1 --format=%s "refs/tags/${1}^{commit}")"
 	if [ "${actualTagCommit}" != "${2}" ]; then
 		printf 'Expected commit of %s: %s\nResulting commit of %s: %s\n' "${1}" "${2}" "${1}" "${actualTagCommit}" >&2
 		exit 1

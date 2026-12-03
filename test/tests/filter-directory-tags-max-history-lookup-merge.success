@@ -42,7 +42,7 @@ checkTags() {
 	fi
 	if [ -n "${3}" ]; then
 		echo 'Checking commit of tag-05'
-		actualTagCommit="$(git -C "${DIR_DESTINATION}" log -1 --format=%s 'refs/tags/tag-05^{commit}')"
+		actualTagCommit="$(git --git-dir="${DIR_DESTINATION}" log -1 --format=%s 'refs/tags/tag-05^{commit}')"
 		if [ "${actualTagCommit}" != "${3}" ]; then
 			printf 'Max history lookup: %s\nExpected commit of tag-05: %s\nResulting commit of tag-05: %s\n' "${1}" "${3}" "${actualTagCommit}" >&2
 			exit 1

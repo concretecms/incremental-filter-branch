@@ -17,7 +17,7 @@ checkDestination() {
 		exit 1
 	fi
 	echo 'Checking commits'
-	actualCommits="$(git -C "${DIR_DESTINATION}" log --reverse --format=%s refs/heads/master | tr '\n' ' ' | sed -E 's:^ | $::g')"
+	actualCommits="$(git --git-dir="${DIR_DESTINATION}" log --reverse --format=%s refs/heads/master | tr '\n' ' ' | sed -E 's:^ | $::g')"
 	if [ "${actualCommits}" != "${2}" ]; then
 		printf 'Expected commits: %s\nResulting commits: %s\n' "${2}" "${actualCommits}" >&2
 		exit 1

@@ -98,4 +98,9 @@ jobs:
       - name: Show git version
         run: git --version
       - name: Run tests
+        env:
+          # The default value of safe.bareRepository in Git 3.0
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: safe.bareRepository
+          GIT_CONFIG_VALUE_0: explicit
         run: ./test/run-tests
