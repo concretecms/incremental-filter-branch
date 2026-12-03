@@ -1,0 +1,32 @@
+#!/bin/sh
+
+# The default object format is going to be sha256 in Git 3.0:
+# the worker repository must use the object format of the source repository, whatever the default one is.
+
+. "$(cd -- "$(dirname -- "${0}")" && pwd -P)/../bootstrap"
+
+initializeRepositories
+
+sourceObjectFormat="$(git -C "${DIR_SOURCE}" rev-parse --show-object-format 2>/dev/null || true)"
+case "${sourceObjectFormat}" in
+	sha1)
+		otherObjectFormat=sha256
+		;;
+	sha256)
+		otherObjectFormat=sha1
+		;;
+	*)
+		echo 'This git version supports only one object format'
+		exit 0
+		;;
+esac
+
+GIT_DEFAULT_HASH="${otherObjectFormat}" "${BIN_MAIN}" ${BIN_MAIN_OPTIONS} --workdir "${DIR_TEMP}" -- "${DIR_SOURCE}" '--prune-empty --subdirectory-filter subdir' "${DIR_DESTINATION}"
+
+echo 'Fetching branches'
+actualBranches="$(getBranchList "${DIR_DESTINATION}")"
+expectedBrances='master slave'
+if [ "${actualBranches}" != "${expectedBrances}" ]; then
+	printf 'Expected branches: %s\nResulting branches: %s\n' "${expectedBrances}" "${actualBranches}" >&2
+	exit 1
+fi
