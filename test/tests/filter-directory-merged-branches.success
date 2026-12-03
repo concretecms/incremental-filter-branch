@@ -24,7 +24,7 @@ addCommit() {
 # $2: the message of the expected commit
 checkCommit() {
 	printf 'Checking commit of %s\n' "${1}"
-	actualCommit="$(git -C "${DIR_DESTINATION}" log -1 --format=%s "${1}^{commit}")"
+	actualCommit="$(git --git-dir="${DIR_DESTINATION}" log -1 --format=%s "${1}^{commit}")"
 	if [ "${actualCommit}" != "${2}" ]; then
 		printf 'Expected commit of %s: %s\nResulting commit of %s: %s\n' "${1}" "${2}" "${1}" "${actualCommit}" >&2
 		exit 1
@@ -34,7 +34,7 @@ checkCommit() {
 # $1: the expected commits
 checkCommits() {
 	echo 'Checking commits'
-	actualCommits="$(git -C "${DIR_DESTINATION}" log --reverse --format=%s refs/heads/master | tr '\n' ' ' | sed -E 's:^ | $::g')"
+	actualCommits="$(git --git-dir="${DIR_DESTINATION}" log --reverse --format=%s refs/heads/master | tr '\n' ' ' | sed -E 's:^ | $::g')"
 	if [ "${actualCommits}" != "${1}" ]; then
 		printf 'Expected commits: %s\nResulting commits: %s\n' "${1}" "${actualCommits}" >&2
 		exit 1

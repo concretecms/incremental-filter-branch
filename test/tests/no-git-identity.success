@@ -11,7 +11,7 @@ runMain() {
 # $1: the expected commits
 checkCommits() {
 	echo 'Checking commits'
-	actualCommits="$(git -C "${DIR_DESTINATION}" log --reverse --format='%s by %an <%ae>' refs/heads/master | tr '\n' ',' | sed -E 's:,$::')"
+	actualCommits="$(git --git-dir="${DIR_DESTINATION}" log --reverse --format='%s by %an <%ae>' refs/heads/master | tr '\n' ',' | sed -E 's:,$::')"
 	if [ "${actualCommits}" != "${1}" ]; then
 		printf 'Expected commits: %s\nResulting commits: %s\n' "${1}" "${actualCommits}" >&2
 		exit 1

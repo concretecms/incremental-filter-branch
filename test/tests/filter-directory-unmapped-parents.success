@@ -22,13 +22,13 @@ checkDestination() {
 	echo 'Checking files'
 	actualFiles="$(git -C "${DIR_SOURCE}" ls-tree -r --name-only refs/heads/master -- subdir | sed -E 's:^subdir/::' | sort -b | tr '\n' ' ' | sed -E 's:^ | $::g')"
 	expectedFiles="${actualFiles}"
-	actualFiles="$(git -C "${DIR_DESTINATION}" ls-tree -r --name-only refs/heads/master | sort -b | tr '\n' ' ' | sed -E 's:^ | $::g')"
+	actualFiles="$(git --git-dir="${DIR_DESTINATION}" ls-tree -r --name-only refs/heads/master | sort -b | tr '\n' ' ' | sed -E 's:^ | $::g')"
 	if [ "${actualFiles}" != "${expectedFiles}" ]; then
 		printf 'Expected files: %s\nResulting files: %s\n' "${expectedFiles}" "${actualFiles}" >&2
 		exit 1
 	fi
 	echo 'Checking commits'
-	actualCommits="$(git -C "${DIR_DESTINATION}" log --reverse --format=%s refs/heads/master | tr '\n' ' ' | sed -E 's:^ | $::g')"
+	actualCommits="$(git --git-dir="${DIR_DESTINATION}" log --reverse --format=%s refs/heads/master | tr '\n' ' ' | sed -E 's:^ | $::g')"
 	if [ "${actualCommits}" != "${2}" ]; then
 		printf 'Expected commits: %s\nResulting commits: %s\n' "${2}" "${actualCommits}" >&2
 		exit 1

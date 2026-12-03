@@ -20,13 +20,13 @@ checkDestination() {
 		exit 1
 	fi
 	echo 'Checking files'
-	actualFiles="$(git -C "${DIR_DESTINATION}" ls-tree -r --name-only refs/heads/master | sort -b | tr '\n' ' ' | sed -E 's:^ | $::g')"
+	actualFiles="$(git --git-dir="${DIR_DESTINATION}" ls-tree -r --name-only refs/heads/master | sort -b | tr '\n' ' ' | sed -E 's:^ | $::g')"
 	if [ "${actualFiles}" != "${2}" ]; then
 		printf 'Expected files: %s\nResulting files: %s\n' "${2}" "${actualFiles}" >&2
 		exit 1
 	fi
 	echo 'Checking commits'
-	actualCommits="$(git -C "${DIR_DESTINATION}" log --reverse --format=%s refs/heads/master | tr '\n' ' ' | sed -E 's:^ | $::g')"
+	actualCommits="$(git --git-dir="${DIR_DESTINATION}" log --reverse --format=%s refs/heads/master | tr '\n' ' ' | sed -E 's:^ | $::g')"
 	if [ "${actualCommits}" != "${3}" ]; then
 		printf 'Expected commits: %s\nResulting commits: %s\n' "${3}" "${actualCommits}" >&2
 		exit 1
@@ -48,8 +48,8 @@ runMain
 checkDestination 'tag-02 tag-03 tag-05' 'subfile1 subfile2 subfile3 subfile3b' 'Commit #2 Commit #3 Commit #4 Commit #4b'
 
 echo 'Checking new tag'
-expectedTagCommit="$(git -C "${DIR_DESTINATION}" rev-parse refs/heads/master)"
-actualTagCommit="$(git -C "${DIR_DESTINATION}" rev-parse 'refs/tags/tag-05^{commit}')"
+expectedTagCommit="$(git --git-dir="${DIR_DESTINATION}" rev-parse refs/heads/master)"
+actualTagCommit="$(git --git-dir="${DIR_DESTINATION}" rev-parse 'refs/tags/tag-05^{commit}')"
 if [ "${actualTagCommit}" != "${expectedTagCommit}" ]; then
 	printf 'Expected commit of the new tag: %s\nResulting commit of the new tag: %s\n' "${expectedTagCommit}" "${actualTagCommit}" >&2
 	exit 1
